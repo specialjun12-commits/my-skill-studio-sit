@@ -164,7 +164,7 @@ function header(){
   const warn = SK.filter((s) => s.status !== "ok").length;
   $("#sub").textContent = LOCAL ? `내 PC 실시간 · ${INV.scanned_at.slice(11,16)} 확인 · 스킬이 바뀌면 자동으로 최신화됩니다` : `스캔 ${INV.scanned_at.slice(0,10)} 기준 · 타일을 누르면 사용법이 열립니다`;
   $("#localbar").hidden = !LOCAL;
-  const k = [[SK.length, "쓸 수 있는 스킬"], [SK.filter(mine).length, "내가 만든 스킬"], [INV.plugins.length, "플러그인"], [warn, "점검 필요", "hot"]];
+  const k = [[SK.length, "쓸 수 있는 스킬"], [SK.filter(mine).length, "내가 올린 스킬"], [INV.plugins.length, "플러그인"], [warn, "점검 필요", "hot"]];
   $("#kpis").innerHTML = k.map(([n, l, c]) => `<div class="kpi ${c || ""}"><b>${n}</b><span>${esc(l)}</span></div>`).join("");
   const counts = {}; SK.forEach((s) => (counts[s.cat] = (counts[s.cat] || 0) + 1));
   $("#legend").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i style="background:${col(c)}"></i>${esc(c)} ${n}</span>`).join("") + `<span><i style="background:var(--hot);border-radius:50%"></i>점검 필요</span>`;
@@ -198,7 +198,7 @@ function drawMap(){
 function card(s){
   return `<button class="card" data-open="${esc(s.id)}"><span class="ico" style="background:color-mix(in srgb,${col(s.cat)} 16%,transparent);color:${col(s.cat)}">${icon(s.cat)}</span>
     <span class="cn">${esc(title(s))} ${newb(s)}</span><span class="cc">${esc(s.call || s.dir)}</span><span class="cs">${esc(s.sum || s.desc)}</span>
-    <span class="tags"><span class="tag">${esc(s.cat)}</span>${mine(s) ? '<span class="tag ok">내가 만든 스킬</span>' : ""}${s.status !== "ok" ? '<span class="tag hot">점검 필요</span>' : ""}${!callable(s) ? '<span class="tag">디스크만</span>' : ""}${s.level ? `<span class="tag"><span class="dots">${dots(s.level)}</span> ${esc(s.level)}</span>` : ""}</span></button>`;
+    <span class="tags"><span class="tag">${esc(s.cat)}</span>${mine(s) ? '<span class="tag ok">내가 올린 스킬</span>' : ""}${s.status !== "ok" ? '<span class="tag hot">점검 필요</span>' : ""}${!callable(s) ? '<span class="tag">디스크만</span>' : ""}${s.level ? `<span class="tag"><span class="dots">${dots(s.level)}</span> ${esc(s.level)}</span>` : ""}</span></button>`;
 }
 function copyRow(label, text){ return `<p class="muted" style="margin:14px 0 4px">${esc(label)}</p><div class="copyrow"><pre>${esc(text)}</pre><button class="btn" data-copy="${esc(text)}">복사</button></div>`; }
 function openSheet(id){
@@ -222,7 +222,7 @@ function viewHome(){
   const M = SK.filter(mine), W = SK.filter((s) => s.status !== "ok");
   const recent = [...SK].sort((a, b) => b.mod.localeCompare(a.mod) || title(a).localeCompare(title(b), "ko")).slice(0, 8);
   const N = ALL.filter((s) => s.new);
-  return `${N.length ? `<section><h2>새로 생긴 스킬 ${N.length}개</h2><p class="h2sub">최근 7일 안에 처음 발견된 스킬입니다.</p><div class="grid">${N.map(card).join("")}</div></section>` : ""}<section><h2>내가 만든 스킬</h2><p class="h2sub">선생님이 claude.ai에 직접 올린 스킬입니다. 눌러서 프롬프트를 복사하세요.</p>
+  return `${N.length ? `<section><h2>새로 생긴 스킬 ${N.length}개</h2><p class="h2sub">최근 7일 안에 처음 발견된 스킬입니다.</p><div class="grid">${N.map(card).join("")}</div></section>` : ""}<section><h2>내가 올린 스킬</h2><p class="h2sub">선생님이 claude.ai에 직접 올린 스킬입니다. 눌러서 프롬프트를 복사하세요.</p>
     <div class="mine">${M.map((s) => `<button class="feat" data-open="${esc(s.id)}" style="background:linear-gradient(140deg,${col(s.cat)},color-mix(in srgb,${col(s.cat)} 55%,#11132e))">${icon(s.cat, "big")}<span class="fk">${esc(s.cat)}</span><span class="fn">${esc(title(s))}</span><span class="fs">${esc(s.sum)}</span><span class="fc">${esc(s.call)}</span></button>`).join("")}</div></section>
     <section><h2>최근 업데이트된 스킬</h2><p class="h2sub">수정일 기준입니다.</p><div class="grid">${recent.map(card).join("")}</div></section>
     <section><h2>점검이 필요한 스킬 ${W.length}개</h2><p class="h2sub">파일 구조만 검사한 결과이며, 실제 실행 테스트는 하지 않았습니다.</p><div class="grid">${W.map(card).join("")}</div></section>`;
