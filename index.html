@@ -151,6 +151,7 @@ let INV = null, ALL = [], SK = [], CANDS = [], DB = null, dbState = "loading", d
 let LOCAL = false; // PC 대시보드 서버가 inventory.json 에 local:true 를 넣어 알려 줌
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); };
 const newb = (s) => s.new ? '<span class="newb">NEW</span>' : "";
+const fixMe = (s) => s.status !== "ok" && s.owner !== "vendor"; // 선생님이 직접 고칠 점검 항목만
 const callable = (s) => s.reg !== "not_registered";
 const mine = (s) => /업로드/.test(s.src);
 const title = (s) => s.ko || s.name;
@@ -161,7 +162,7 @@ const candState = (c) => { const s = installed(c); return s ? (callable(s) ? "�
 
 /* ---------- 헤더: 숫자와 스킬 지도 ---------- */
 function header(){
-  const warn = SK.filter((s) => s.status !== "ok").length;
+  const warn = SK.filter(fixMe).length;
   $("#sub").textContent = LOCAL ? `내 PC 실시간 · ${INV.scanned_at.slice(11,16)} 확인 · 스킬이 바뀌면 자동으로 최신화됩니다` : `스캔 ${INV.scanned_at.slice(0,10)} 기준 · 타일을 누르면 사용법이 열립니다`;
   $("#localbar").hidden = !LOCAL;
   const k = [[SK.length, "쓸 수 있는 스킬"], [SK.filter(mine).length, "내가 올린 스킬"], [INV.plugins.length, "플러그인"], [warn, "점검 필요", "hot"]];
@@ -189,7 +190,7 @@ function drawMap(){
     const cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * iw / Math.max(ih, 1))))), rows = Math.ceil(n / cols);
     const cw = iw / cols, ch = ih / rows, small = cw < 90, showC = cw > 110 && ch > 64, showT = cw > 40 && ch > 26;
     const lines = Math.max(1, Math.floor((ch - 14 - (showC ? 18 : 0)) / (small ? 16 : 17)));
-    const tiles = r.L.map((s, i) => `<button class="tile${s.status !== "ok" ? " w" : ""}" data-open="${esc(s.id)}" style="left:${3 + (i % cols) * cw + 2}px;top:${28 + Math.floor(i / cols) * ch + 2}px;width:${cw - 4}px;height:${ch - 4}px;background:color-mix(in srgb,${col(r.c)} ${mine(s) ? 100 : 78}%,#000)" aria-label="${esc(title(s))}">${showT ? `<span class="tn" style="-webkit-line-clamp:${lines};font-size:${small ? 12 : 13}px">${esc(title(s))}</span>` : ""}${showC ? `<span class="tc">${esc(s.call)}</span>` : ""}${s.new && ch > 44 ? newb(s) : ""}</button>`).join("");
+    const tiles = r.L.map((s, i) => `<button class="tile${fixMe(s) ? " w" : ""}" data-open="${esc(s.id)}" style="left:${3 + (i % cols) * cw + 2}px;top:${28 + Math.floor(i / cols) * ch + 2}px;width:${cw - 4}px;height:${ch - 4}px;background:color-mix(in srgb,${col(r.c)} ${mine(s) ? 100 : 78}%,#000)" aria-label="${esc(title(s))}">${showT ? `<span class="tn" style="-webkit-line-clamp:${lines};font-size:${small ? 12 : 13}px">${esc(title(s))}</span>` : ""}${showC ? `<span class="tc">${esc(s.call)}</span>` : ""}${s.new && ch > 44 ? newb(s) : ""}</button>`).join("");
     return `<div class="terr" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:color-mix(in srgb,${col(r.c)} 22%,#0b0d22)"><span class="tl">${esc(r.c)} · ${n}</span>${tiles}</div>`;
   }).join("");
 }
@@ -198,7 +199,7 @@ function drawMap(){
 function card(s){
   return `<button class="card" data-open="${esc(s.id)}"><span class="ico" style="background:color-mix(in srgb,${col(s.cat)} 16%,transparent);color:${col(s.cat)}">${icon(s.cat)}</span>
     <span class="cn">${esc(title(s))} ${newb(s)}</span><span class="cc">${esc(s.call || s.dir)}</span><span class="cs">${esc(s.sum || s.desc)}</span>
-    <span class="tags"><span class="tag">${esc(s.cat)}</span>${mine(s) ? '<span class="tag ok">내가 올린 스킬</span>' : ""}${s.status !== "ok" ? '<span class="tag hot">점검 필요</span>' : ""}${!callable(s) ? '<span class="tag">디스크만</span>' : ""}${s.level ? `<span class="tag"><span class="dots">${dots(s.level)}</span> ${esc(s.level)}</span>` : ""}</span></button>`;
+    <span class="tags"><span class="tag">${esc(s.cat)}</span>${mine(s) ? '<span class="tag ok">내가 올린 스킬</span>' : ""}${fixMe(s) ? '<span class="tag hot">점검 필요</span>' : ""}${!callable(s) ? '<span class="tag">디스크만</span>' : ""}${s.level ? `<span class="tag"><span class="dots">${dots(s.level)}</span> ${esc(s.level)}</span>` : ""}</span></button>`;
 }
 function copyRow(label, text){ return `<p class="muted" style="margin:14px 0 4px">${esc(label)}</p><div class="copyrow"><pre>${esc(text)}</pre><button class="btn" data-copy="${esc(text)}">복사</button></div>`; }
 function openSheet(id){
@@ -209,7 +210,8 @@ function openSheet(id){
     ${s.sum ? `<p>${esc(s.sum)}</p>` : ""}
     ${s.call ? copyRow("호출 이름", s.call) + copyRow("기본 프롬프트", `${s.call} 스킬을 사용해서 [하고 싶은 작업]을 해줘.`) + copyRow("자세한 프롬프트", adv) : `<div class="warn">Claude Code가 찾지 않는 위치에 있어 그대로는 호출되지 않습니다.</div>`}
     ${s.trig.length ? `<p class="muted">이런 말에 자동으로 불려요: ${s.trig.map((t) => `“${esc(t)}”`).join(", ")}</p>` : ""}
-    ${s.warn.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
+    ${s.warn.length ? (s.owner === "vendor" ? `<p class="muted" style="margin-bottom:4px">관리 주체(Anthropic·플러그인 등)가 고칠 부분입니다. 직접 고쳐도 업데이트 때 덮어써지므로 그대로 두셔도 됩니다.</p>` : "") + s.warn.map((w) => `<div class="warn">${esc(w)}</div>`).join("") : ""}
+    ${(s.notes || []).length ? `<p class="muted">참고: ${s.notes.map(esc).join(" / ")}</p>` : ""}
     <p class="muted">${esc(s.desc)}</p>
     ${LOCAL ? `<p><a href="/classic#/skill/${esc(s.id)}/files">파일 보기 · 구조 검사 자세히 →</a></p>` : ""}
     <dl><dt>출처</dt><dd>${esc(s.src)}</dd><dt>범위</dt><dd>${esc(s.scope)}</dd><dt>난이도</dt><dd>${esc(s.level || "미평가")}</dd><dt>최근 수정</dt><dd>${esc(s.mod)}</dd><dt>파일</dt><dd>${s.files}개 · 본문 약 ${s.tok} 토큰(추정)</dd></dl></aside>`;
@@ -219,13 +221,14 @@ const closeSheet = () => { $("#sheetRoot").innerHTML = ""; };
 
 /* ---------- 화면 ---------- */
 function viewHome(){
-  const M = SK.filter(mine), W = SK.filter((s) => s.status !== "ok");
+  const M = SK.filter(mine), W = SK.filter(fixMe), V = SK.filter((s) => s.status !== "ok" && s.owner === "vendor");
   const recent = [...SK].sort((a, b) => b.mod.localeCompare(a.mod) || title(a).localeCompare(title(b), "ko")).slice(0, 8);
   const N = ALL.filter((s) => s.new);
   return `${N.length ? `<section><h2>새로 생긴 스킬 ${N.length}개</h2><p class="h2sub">최근 7일 안에 처음 발견된 스킬입니다.</p><div class="grid">${N.map(card).join("")}</div></section>` : ""}<section><h2>내가 올린 스킬</h2><p class="h2sub">선생님이 claude.ai에 직접 올린 스킬입니다. 눌러서 프롬프트를 복사하세요.</p>
     <div class="mine">${M.map((s) => `<button class="feat" data-open="${esc(s.id)}" style="background:linear-gradient(140deg,${col(s.cat)},color-mix(in srgb,${col(s.cat)} 55%,#11132e))">${icon(s.cat, "big")}<span class="fk">${esc(s.cat)}</span><span class="fn">${esc(title(s))}</span><span class="fs">${esc(s.sum)}</span><span class="fc">${esc(s.call)}</span></button>`).join("")}</div></section>
     <section><h2>최근 업데이트된 스킬</h2><p class="h2sub">수정일 기준입니다.</p><div class="grid">${recent.map(card).join("")}</div></section>
-    <section><h2>점검이 필요한 스킬 ${W.length}개</h2><p class="h2sub">파일 구조만 검사한 결과이며, 실제 실행 테스트는 하지 않았습니다.</p><div class="grid">${W.map(card).join("")}</div></section>`;
+    <section><h2>점검이 필요한 스킬 ${W.length}개</h2><p class="h2sub">선생님이 직접 고칠 수 있는 스킬만 보여 줍니다. 파일 구조만 검사한 결과이며, 실제 실행 테스트는 하지 않았습니다.</p>${W.length ? `<div class="grid">${W.map(card).join("")}</div>` : `<p class="muted">지금은 손볼 스킬이 없습니다.</p>`}
+    ${V.length ? `<details style="margin-top:14px"><summary class="muted" style="cursor:pointer">관리 주체가 고칠 부분 ${V.length}개 (Anthropic·플러그인 스킬 — 그대로 두셔도 됩니다)</summary><div class="grid" style="margin-top:12px">${V.map(card).join("")}</div></details>` : ""}</section>`;
 }
 function viewSkills(){
   const f = ls.get("f2", {q:"", cat:"", all:false}), base = f.all ? ALL : SK, q = f.q.trim().toLowerCase();
