@@ -153,7 +153,7 @@ const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add
 const newb = (s) => s.new ? '<span class="newb">NEW</span>' : "";
 const fixMe = (s) => s.status !== "ok" && s.owner !== "vendor"; // 선생님이 직접 고칠 점검 항목만
 const callable = (s) => s.reg !== "not_registered";
-const mine = (s) => /업로드/.test(s.src);
+const mine = (s) => s.owner === "mine" && s.reg !== "not_registered" && /업로드|로컬/.test(s.src);
 const title = (s) => s.ko || s.name;
 const level = (l) => ({"기초":1,"중급":2,"고급":3}[l] || 0);
 const dots = (l) => level(l) ? "●".repeat(level(l)) + "○".repeat(3 - level(l)) : "";
